@@ -96,7 +96,7 @@ internal class MainForm : Form
             GripStyle = ToolStripGripStyle.Hidden,
             ImageScalingSize = new Size(icon, icon),
             Padding = new Padding(S(6), S(4), S(6), S(4)),
-            RenderMode = ToolStripRenderMode.System,
+            Renderer = new FreshRenderer(),
             Font = Font
         };
         _capButtons[CaptureKind.Region] = AddCapButton("region", "영역 지정", CaptureKind.Region);
@@ -106,7 +106,7 @@ internal class MainForm : Form
         _capButtons[CaptureKind.Repeat] = AddCapButton("repeat", "직전 영역", CaptureKind.Repeat);
         _capButtons[CaptureKind.Scroll] = AddCapButton("scroll", "스크롤", CaptureKind.Scroll);
         _capBar.Items.Add(new ToolStripSeparator());
-        _capBar.Items.Add(new ToolStripLabel("프로젝트") { Font = _boldFont, ForeColor = Color.FromArgb(0, 120, 110) });
+        _capBar.Items.Add(new ToolStripLabel("프로젝트") { Font = _boldFont, ForeColor = Theme.MintDark });
         _projectCombo = new ToolStripComboBox { DropDownStyle = ComboBoxStyle.DropDownList, AutoSize = false, Width = S(190),
             ToolTipText = "새 캡처에 붙일 프로젝트 (파일 이름 앞에도 붙습니다)" };
         _projectCombo.ComboBox.DropDownWidth = S(260);
@@ -136,7 +136,7 @@ internal class MainForm : Form
             GripStyle = ToolStripGripStyle.Hidden,
             ImageScalingSize = new Size(icon, icon),
             Padding = new Padding(S(6), S(2), S(6), S(2)),
-            RenderMode = ToolStripRenderMode.System,
+            Renderer = new FreshRenderer(),
             Font = _smallFont
         };
         _toolBar = new ToolStrip
@@ -146,7 +146,7 @@ internal class MainForm : Form
             GripStyle = ToolStripGripStyle.Hidden,
             ImageScalingSize = new Size(icon, icon),
             Padding = new Padding(S(3), S(6), S(3), S(6)),
-            RenderMode = ToolStripRenderMode.System,
+            Renderer = new FreshRenderer(),
             Font = _smallFont,
             AutoSize = false,
             Width = S(96)
@@ -267,14 +267,14 @@ internal class MainForm : Form
 
         _countLabel = new Label { Dock = DockStyle.Bottom, Height = S(24), TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(S(8), 0, 0, 0), ForeColor = Color.DimGray };
 
-        var leftPanel = new Panel { Dock = DockStyle.Fill, BackColor = SystemColors.Window };
+        var leftPanel = new Panel { Dock = DockStyle.Fill, BackColor = Theme.ListBack };
         leftPanel.Controls.Add(_list);
         leftPanel.Controls.Add(new Panel { Dock = DockStyle.Top, Height = S(4) });
         leftPanel.Controls.Add(projRow);
         leftPanel.Controls.Add(filterRow);
         leftPanel.Controls.Add(_countLabel);
 
-        _listMenu = new ContextMenuStrip { Font = Font };
+        _listMenu = new ContextMenuStrip { Font = Font, Renderer = new FreshRenderer() };
         _listMenu.Items.Add("클립보드에 복사", null, (_, _) => CopySelectedFiles());
         _listMenu.Items.Add("기본 프로그램으로 열기", null, (_, _) => OpenWithDefaultApp());
         _listMenu.Items.Add("폴더에서 보기", null, (_, _) => OpenFolderOfCurrent());
@@ -337,9 +337,9 @@ internal class MainForm : Form
         _split.Panel2.Controls.Add(_toolBar);
 
         // ---- 상태 표시줄 ----
-        var status = new StatusStrip { Font = _smallFont, SizingGrip = true };
+        var status = new StatusStrip { Font = _smallFont, SizingGrip = true, Renderer = new FreshRenderer(), BackColor = Color.White };
         _stInfo = new ToolStripStatusLabel { TextAlign = ContentAlignment.MiddleLeft };
-        _stMsg = new ToolStripStatusLabel { Spring = true, TextAlign = ContentAlignment.MiddleLeft, ForeColor = Color.FromArgb(0, 100, 190) };
+        _stMsg = new ToolStripStatusLabel { Spring = true, TextAlign = ContentAlignment.MiddleLeft, ForeColor = Theme.MintDark };
         _stZoom = new ToolStripStatusLabel("100%") { AutoSize = false, Width = S(60) };
         status.Items.AddRange(new ToolStripItem[] { _stInfo, _stMsg, _stZoom });
         _msgTimer.Tick += (_, _) => { _stMsg.Text = ""; _msgTimer.Stop(); };
@@ -350,7 +350,7 @@ internal class MainForm : Form
         Controls.Add(status);
 
         // ---- 트레이 ----
-        var trayMenu = new ContextMenuStrip { Font = Font };
+        var trayMenu = new ContextMenuStrip { Font = Font, Renderer = new FreshRenderer() };
         _trayItems[CaptureKind.Region] = TrayItem(trayMenu, "영역 지정 캡처", CaptureKind.Region);
         _trayItems[CaptureKind.Window] = TrayItem(trayMenu, "창 캡처", CaptureKind.Window);
         _trayItems[CaptureKind.Full] = TrayItem(trayMenu, "전체 화면 캡처", CaptureKind.Full);
@@ -379,6 +379,22 @@ internal class MainForm : Form
             if (_settings.AutoCheckUpdate) _ = CheckUpdate(true);
         };
         _updateTimer.Start();
+
+        // ---- 밝은 테마 ----
+        BackColor = Color.White;
+        _capBar.BackColor = Theme.TopBar;
+        _editBar.BackColor = Theme.EditBar;
+        _toolBar.BackColor = Theme.ToolBar;
+        _split.BackColor = Theme.Line;
+        _split.Panel1.BackColor = Theme.ListBack;
+        _split.Panel2.BackColor = Theme.Canvas;
+        _list.BackColor = Theme.ListBack;
+        _countLabel.ForeColor = Theme.SubText;
+        _countLabel.BackColor = Theme.Header;
+        foreach (var c in new Control[] { filterRow, projRow }) c.BackColor = Theme.ListBack;
+        _search.BorderStyle = BorderStyle.FixedSingle;
+        _period.FlatStyle = FlatStyle.Flat;
+        _projectFilter.FlatStyle = FlatStyle.Flat;
 
         // ---- 설정 반영 ----
         SetColor(Color.FromArgb(_settings.PenColor));
@@ -683,7 +699,7 @@ internal class MainForm : Form
         catch (Exception ex)
         {
             if (wasVisible) ShowFromTray();
-            MessageBox.Show(this, "캡처 중 오류가 발생했습니다.\n\n" + ex.Message, "모아캡처", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            ErrorReport.Show(ex);
         }
         finally
         {
@@ -936,21 +952,21 @@ internal class MainForm : Form
 
         if (item is DayHeader h)
         {
-            using var hb = new SolidBrush(Color.FromArgb(238, 241, 246));
+            using var hb = new SolidBrush(Theme.Header);
             g.FillRectangle(hb, b);
             TextRenderer.DrawText(g, h.ToString(), _boldFont, new Rectangle(b.X + S(10), b.Y, b.Width - S(10), b.Height),
-                Color.FromArgb(55, 60, 75), TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+                Theme.MintDark, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
             return;
         }
 
         var en = (HistoryEntry)item;
         bool selected = (e.State & DrawItemState.Selected) != 0;
-        using (var bg = new SolidBrush(selected ? Color.FromArgb(204, 228, 247) : SystemColors.Window))
+        using (var bg = new SolidBrush(selected ? Theme.Selected : Theme.ListBack))
             g.FillRectangle(bg, b);
         if (selected)
         {
-            using var sb = new SolidBrush(Color.FromArgb(0, 120, 215));
-            g.FillRectangle(sb, b.X, b.Y, S(3), b.Height);
+            using var sb = new SolidBrush(Theme.Mint);
+            g.FillRectangle(sb, b.X, b.Y, S(4), b.Height);
         }
 
         var box = new Rectangle(b.X + S(10), b.Y + S(6), S(104), b.Height - S(12));
@@ -963,7 +979,7 @@ internal class MainForm : Form
             var r = new Rectangle(box.X + (box.Width - w) / 2, box.Y + (box.Height - hh) / 2, w, hh);
             g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
             g.DrawImage(th, r, 0, 0, th.Width, th.Height, GraphicsUnit.Pixel);
-            using var bp = new Pen(Color.FromArgb(200, 200, 205));
+            using var bp = new Pen(Theme.Line);
             g.DrawRectangle(bp, r.X - 1, r.Y - 1, r.Width + 1, r.Height + 1);
         }
 
@@ -972,7 +988,7 @@ internal class MainForm : Form
         int lh = S(19);
         int y = b.Y + S(7);
         string time = en.CreatedAt.ToString("tt h:mm:ss", Ko);
-        TextRenderer.DrawText(g, time, _boldFont, new Rectangle(x, y, tw, lh), Color.FromArgb(30, 30, 35),
+        TextRenderer.DrawText(g, time, _boldFont, new Rectangle(x, y, tw, lh), Theme.Text,
             TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
         if (en.Favorite)
         {
@@ -980,7 +996,7 @@ internal class MainForm : Form
             TextRenderer.DrawText(g, "★", _boldFont, new Point(x + tsz.Width - S(2), y), Color.FromArgb(240, 170, 0));
         }
         TextRenderer.DrawText(g, $"{en.Width}×{en.Height} · {en.Kind}", _smallFont, new Rectangle(x, y + lh, tw, lh),
-            Color.Gray, TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+            Theme.SubText, TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
         int mx = x;
         if (!string.IsNullOrEmpty(en.Project))
         {
@@ -988,14 +1004,14 @@ internal class MainForm : Form
             var tsz = TextRenderer.MeasureText(g, tag, _smallFont, new Size(tw, lh), TextFormatFlags.NoPadding);
             int tagW = Math.Min(tsz.Width, string.IsNullOrEmpty(en.Memo) ? tw : tw * 2 / 3);
             TextRenderer.DrawText(g, tag, _smallFont, new Rectangle(mx, y + lh * 2, tagW, lh),
-                Color.FromArgb(0, 130, 115), TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+                Theme.MintDark, TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
             mx += tagW + S(6);
         }
         if (!string.IsNullOrEmpty(en.Memo))
             TextRenderer.DrawText(g, en.Memo, _smallFont, new Rectangle(mx, y + lh * 2, x + tw - mx, lh),
-                Color.FromArgb(0, 100, 190), TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+                Color.FromArgb(40, 130, 230), TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
 
-        using var lp = new Pen(Color.FromArgb(235, 235, 238));
+        using var lp = new Pen(Theme.Line);
         g.DrawLine(lp, b.X, b.Bottom - 1, b.Right, b.Bottom - 1);
     }
 

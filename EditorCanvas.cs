@@ -15,11 +15,12 @@ internal class CanvasHost : Panel
     public CanvasHost()
     {
         AutoScroll = true;
-        BackColor = Color.FromArgb(64, 64, 68);
+        BackColor = Theme.Canvas;
         DoubleBuffered = true;
         Canvas = new EditorCanvas { Location = new Point(12, 12) };
         Controls.Add(Canvas);
-        Canvas.SizeChanged += (_, _) => Recenter();
+        Canvas.SizeChanged += (_, _) => { Recenter(); Invalidate(); };
+        Canvas.LocationChanged += (_, _) => Invalidate();
     }
 
     protected override void OnResize(EventArgs e)
@@ -32,8 +33,19 @@ internal class CanvasHost : Panel
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
-        if (Canvas.Image != null || string.IsNullOrEmpty(HintText)) return;
-        TextRenderer.DrawText(e.Graphics, HintText, Font, ClientRectangle, Color.FromArgb(200, 200, 205),
+        if (Canvas.Image != null && Canvas.Width > 0)
+        {
+            // 이미지 둘레의 부드러운 그림자
+            var r = Canvas.Bounds;
+            for (int i = 1; i <= 6; i++)
+            {
+                using var p = new Pen(Color.FromArgb(22 - i * 3, 40, 70, 110));
+                e.Graphics.DrawRectangle(p, r.X - i, r.Y - i + 2, r.Width + i * 2 - 1, r.Height + i * 2 - 1);
+            }
+            return;
+        }
+        if (string.IsNullOrEmpty(HintText)) return;
+        TextRenderer.DrawText(e.Graphics, HintText, Font, ClientRectangle, Theme.SubText,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
     }
 

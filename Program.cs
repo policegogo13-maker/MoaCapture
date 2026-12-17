@@ -15,6 +15,9 @@ internal static class Program
         using var showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, "MoaCapture_Show_Event");
 
         ApplicationConfiguration.Initialize();
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += (_, e) => ErrorReport.Show(e.Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => ErrorReport.Log(e.ExceptionObject as Exception);
         bool startInTray = args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase));
         var form = new MainForm(startInTray);
 

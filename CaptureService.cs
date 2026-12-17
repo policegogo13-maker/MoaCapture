@@ -9,9 +9,22 @@ internal static class CaptureService
     /// <summary>화면 좌표의 사각형을 캡처 (32bpp 불투명)</summary>
     public static Bitmap CaptureScreen(Rectangle r)
     {
+        // Graphics.CopyFromScreen 은 SourceCopy|CaptureBlt 조합을 거부하므로 BitBlt 를 직접 호출
+        // (CAPTUREBLT: 반투명 창·툴팁도 함께 찍힘)
         using var raw = new Bitmap(r.Width, r.Height, PixelFormat.Format24bppRgb);
-        using (var g = Graphics.FromImage(raw))
-            g.CopyFromScreen(r.Location, Point.Empty, r.Size, CopyPixelOperation.SourceCopy | CopyPixelOperation.CaptureBlt);
+        IntPtr screenDc = Native.GetDC(IntPtr.Zero);
+        try
+        {
+            using var g = Graphics.FromImage(raw);
+            IntPtr dst = g.GetHdc();
+            try
+            {
+                if (!Native.BitBlt(dst, 0, 0, r.Width, r.Height, screenDc, r.X, r.Y, Native.SRCCOPY | Native.CAPTUREBLT))
+                    Native.BitBlt(dst, 0, 0, r.Width, r.Height, screenDc, r.X, r.Y, Native.SRCCOPY);
+            }
+            finally { g.ReleaseHdc(dst); }
+        }
+        finally { Native.ReleaseDC(IntPtr.Zero, screenDc); }
         return To32(raw, new Rectangle(Point.Empty, raw.Size));
     }
 

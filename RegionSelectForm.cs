@@ -267,17 +267,17 @@ internal class RegionSelectForm : Form
         // 십자선
         if (!_dragging && _mode == SelectMode.Region)
         {
-            using var cp = new Pen(Color.FromArgb(160, 0, 170, 255), 1);
+            using var cp = new Pen(Color.FromArgb(170, Theme.Mint), 1);
             g.DrawLine(cp, 0, _cursor.Y, Width, _cursor.Y);
             g.DrawLine(cp, _cursor.X, 0, _cursor.X, Height);
         }
 
         if (!hl.IsEmpty)
         {
-            using var bp = new Pen(Color.FromArgb(0, 150, 255), 2);
+            using var bp = new Pen(Theme.Mint, 2);
             g.DrawRectangle(bp, hl.X, hl.Y, hl.Width - 1, hl.Height - 1);
             var lr = LabelRect(hl);
-            using var lb = new SolidBrush(Color.FromArgb(0, 120, 215));
+            using var lb = new SolidBrush(Theme.MintDark);
             g.FillRectangle(lb, lr);
             TextRenderer.DrawText(g, LabelText(hl), Font, lr, Color.White,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);

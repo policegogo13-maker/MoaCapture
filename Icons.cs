@@ -5,7 +5,35 @@ namespace MoaCapture;
 /// <summary>외부 이미지 없이 그리는 툴바 아이콘 (16 단위 좌표)</summary>
 internal static class Icons
 {
+    private static readonly Dictionary<string, Image> Cache = new();
+
+    /// <summary>프로그램에 넣어 둔 귀여운 아이콘(64px PNG)을 원하는 크기로</summary>
+    private static Bitmap FromResource(string name, int size)
+    {
+        if (!Cache.TryGetValue(name, out var src))
+        {
+            using var s = typeof(Icons).Assembly.GetManifestResourceStream($"icons.{name}.png");
+            src = s == null ? null : new Bitmap(Image.FromStream(s));
+            Cache[name] = src;
+        }
+        if (src == null) return null;
+        var bmp = new Bitmap(size, size);
+        using var g = Graphics.FromImage(bmp);
+        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.DrawImage(src, new Rectangle(0, 0, size, size), 0, 0, src.Width, src.Height, GraphicsUnit.Pixel);
+        return bmp;
+    }
+
     public static Bitmap Make(string name, int size, Color? tint = null)
+    {
+        var res = FromResource(name, size);
+        if (res != null) return res;
+        return Draw(name, size, tint);
+    }
+
+    private static Bitmap Draw(string name, int size, Color? tint)
     {
         var bmp = new Bitmap(size, size);
         using var g = Graphics.FromImage(bmp);
