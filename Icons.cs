@@ -206,6 +206,14 @@ internal static class Icons
                     g.DrawString("10", f, fill, 10, 1.5f);
                 }
                 break;
+            case "update":
+                g.FillEllipse(new SolidBrush(Color.FromArgb(30, 160, 80)), 1, 1, 14, 14);
+                using (var wp = new Pen(Color.White, 1.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                {
+                    g.DrawLine(wp, 8, 4, 8, 11);
+                    g.DrawLines(wp, new PointF[] { new(5, 8.5f), new(8, 11.5f), new(11, 8.5f) });
+                }
+                break;
             case "paste":
                 g.DrawRectangle(p, 2.5f, 3, 11, 12);
                 g.FillRectangle(fill, 5.5f, 1.5f, 5, 3);

@@ -3,7 +3,7 @@
 
 !define APPNAME "모아캡처"
 !define EXENAME "MoaCapture.exe"
-!define VERSION "1.1.0"
+!define VERSION "1.2.0"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\MoaCapture"
 
 Name "${APPNAME}"
@@ -63,6 +63,11 @@ SectionEnd
 Section "바탕화면 바로가기" SecDesktop
   CreateShortcut "$DESKTOP\${APPNAME}.lnk" "$INSTDIR\${EXENAME}"
 SectionEnd
+
+Function .onInstSuccess
+  IfSilent 0 +2
+    Exec '"$INSTDIR\${EXENAME}"'
+FunctionEnd
 
 Section "Uninstall"
   nsExec::Exec 'taskkill /f /im ${EXENAME}'

@@ -35,6 +35,10 @@ internal class MainForm : Form
     private ToolStripComboBox _projectCombo;
     private ToolStripDropDownButton _paletteBtn;
     private bool _projectComboBusy;
+    private ToolStripButton _updateBtn;
+    private Updater.Info _pendingUpdate;
+    private bool _updatePrompted, _updating;
+    private readonly System.Windows.Forms.Timer _updateTimer = new();
     private readonly ListBox _list;
     private readonly TextBox _search;
     private readonly ComboBox _period;
@@ -115,6 +119,16 @@ internal class MainForm : Form
         var settingsBtn = Btn(_capBar, "settings", "설정", "설정 · 단축키", OpenSettings, true);
         settingsBtn.Alignment = ToolStripItemAlignment.Right;
         _capBar.Items.Add(settingsBtn);
+        _updateBtn = new ToolStripButton("새 버전", Icons.Make("update", S(20)))
+        {
+            Alignment = ToolStripItemAlignment.Right,
+            DisplayStyle = ToolStripItemDisplayStyle.ImageAndText,
+            ForeColor = Color.FromArgb(0, 120, 60),
+            Font = _boldFont,
+            Visible = false
+        };
+        _updateBtn.Click += (_, _) => { if (_pendingUpdate != null) _ = DoUpdate(_pendingUpdate); };
+        _capBar.Items.Add(_updateBtn);
 
         // ---- 편집 툴바 ----
         _editBar = new ToolStrip
@@ -346,11 +360,25 @@ internal class MainForm : Form
         trayMenu.Items.Add(new ToolStripSeparator());
         trayMenu.Items.Add(new ToolStripMenuItem("모아캡처 열기", null, (_, _) => ShowFromTray()) { Font = _boldFont });
         trayMenu.Items.Add("설정…", null, (_, _) => OpenSettings());
+        trayMenu.Items.Add("업데이트 확인", null, (_, _) => _ = CheckUpdate(false));
         trayMenu.Items.Add(new ToolStripSeparator());
         trayMenu.Items.Add("종료", null, (_, _) => ExitApp());
         _tray = new NotifyIcon { Icon = new Icon(Icon, SystemInformation.SmallIconSize), Text = "모아캡처", Visible = true, ContextMenuStrip = trayMenu };
         _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ShowFromTray(); };
-        _tray.BalloonTipClicked += (_, _) => ShowFromTray();
+        _tray.BalloonTipClicked += (_, _) =>
+        {
+            ShowFromTray();
+            if (_pendingUpdate != null && !_updating) _ = DoUpdate(_pendingUpdate);
+        };
+
+        // 업데이트 확인: 켠 뒤 10초 후, 그다음 12시간마다
+        _updateTimer.Interval = 10_000;
+        _updateTimer.Tick += (_, _) =>
+        {
+            _updateTimer.Interval = 12 * 60 * 60 * 1000;
+            if (_settings.AutoCheckUpdate) _ = CheckUpdate(true);
+        };
+        _updateTimer.Start();
 
         // ---- 설정 반영 ----
         SetColor(Color.FromArgb(_settings.PenColor));
@@ -1344,6 +1372,74 @@ internal class MainForm : Form
     }
 
     // =====================================================================
+    // 업데이트
+    // =====================================================================
+
+    private async Task CheckUpdate(bool silent)
+    {
+        if (_updating) return;
+        Updater.Info info;
+        try { info = await Updater.CheckAsync(); }
+        catch (Exception ex)
+        {
+            if (!silent)
+                MessageBox.Show(this, "업데이트를 확인하지 못했습니다. 인터넷 연결을 확인하세요.\n\n" + ex.Message,
+                    "모아캡처", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+        if (info == null)
+        {
+            if (!silent)
+                MessageBox.Show(this, $"최신 버전({Updater.CurrentText})을 쓰고 있습니다.", "모아캡처",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        _pendingUpdate = info;
+        _updateBtn.Text = $"새 버전 {info.version}";
+        _updateBtn.ToolTipText = "눌러서 업데이트" + (string.IsNullOrWhiteSpace(info.notes) ? "" : "\n\n" + info.notes);
+        _updateBtn.Visible = true;
+
+        if (silent && _updatePrompted) return;
+        _updatePrompted = true;
+        if (silent && !Visible)
+        {
+            _tray.ShowBalloonTip(8000, $"모아캡처 {info.version} 업데이트",
+                "새 버전이 있습니다. 이 알림을 누르면 업데이트합니다.", ToolTipIcon.Info);
+            return;
+        }
+        if (_capturing) return;
+        string notes = string.IsNullOrWhiteSpace(info.notes) ? "" : "\n\n바뀐 점:\n" + info.notes;
+        var ans = MessageBox.Show(this,
+            $"새 버전 {info.version}이 있습니다. (지금: {Updater.CurrentText}){notes}\n\n지금 업데이트할까요?\n프로그램이 잠시 닫혔다가 다시 켜집니다. 캡처 목록은 그대로 남습니다.",
+            "모아캡처 업데이트", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+        if (ans == DialogResult.Yes) await DoUpdate(info);
+        else ShowMsg("나중에 위쪽 [새 버전] 버튼으로 업데이트할 수 있습니다");
+    }
+
+    private async Task DoUpdate(Updater.Info info)
+    {
+        if (_updating) return;
+        _updating = true;
+        SaveCurrentEdits();
+        using var pf = new UpdateProgressForm(info.version);
+        pf.Show(this);
+        try
+        {
+            await Updater.DownloadAndRunAsync(info, new Progress<int>(pf.SetProgress));
+            pf.Close();
+            ExitApp(); // 설치 프로그램이 끝나면 새 버전을 다시 실행
+        }
+        catch (Exception ex)
+        {
+            pf.Close();
+            _updating = false;
+            MessageBox.Show(this, "업데이트하지 못했습니다.\n\n" + ex.Message, "모아캡처",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+    }
+
+    // =====================================================================
     // 프로젝트
     // =====================================================================
 
@@ -1545,6 +1641,7 @@ internal class MainForm : Form
             _tray?.Dispose();
             foreach (var t in _thumbs.Values) t?.Dispose();
             _msgTimer.Dispose();
+            _updateTimer.Dispose();
         }
         base.Dispose(disposing);
     }

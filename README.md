@@ -3,13 +3,13 @@
 알캡처를 참고해 만든 Windows 화면 캡처 프로그램입니다. 캡처한 이미지를 **날짜별·프로젝트별 히스토리 목록**에 모아 둡니다.
 
 ## 다운로드 · 설치
-1. 이 페이지 오른쪽의 **Releases**에서 `모아캡처_설치.exe`를 받으세요.
+1. **[설치 파일 받기](https://github.com/policegogo13-maker/MoaCapture/raw/download/MoaCapture_Setup.exe)**를 누르세요.
 2. 받은 파일을 실행하세요. "Windows의 PC 보호" 창이 뜨면 **추가 정보 → 실행**을 누르면 됩니다(서명되지 않은 프로그램이라 나오는 경고).
 3. 설치가 끝나면 시작 메뉴와 바탕화면에 **모아캡처**가 생깁니다. 관리자 권한은 필요 없습니다.
 
 - 지원: Windows 10 / 11 (64비트)
 - 제거: 설정 → 앱 → 모아캡처 → 제거. 캡처한 이미지는 지워지지 않습니다.
-- 업데이트: 새 설치 파일을 그대로 실행하면 덮어써집니다. 캡처 목록은 유지됩니다.
+- 업데이트: 1.2.0부터는 프로그램을 켤 때 새 버전을 확인해 **자동으로 업데이트**합니다. 트레이 메뉴의 **업데이트 확인**으로 직접 확인할 수도 있습니다. 캡처 목록은 유지됩니다.
 
 ## 주요 기능
 - 영역 / 창 / 전체 화면 / 지연 / 직전 영역 / **스크롤** 캡처 (Ctrl+Shift+1~6)
@@ -27,3 +27,9 @@
 dotnet publish -c Release -o publish
 ```
 설치 파일은 NSIS로 만듭니다: `makensis installer/setup.nsi`
+
+## 새 버전 배포
+1. `MoaCapture.csproj`의 `<Version>`과 `installer/setup.nsi`의 `VERSION`을 올립니다.
+2. exe와 설치 파일을 빌드합니다.
+3. `download` 브랜치에 `MoaCapture_Setup.exe`, `MoaCapture.exe`, `version.json`(version, url, sha256, size, notes)을 올립니다.
+4. 실행 중인 앱들이 version.json을 보고 자동으로 업데이트합니다.

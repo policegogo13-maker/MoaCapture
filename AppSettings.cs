@@ -27,6 +27,8 @@ public class AppSettings
     public string CurrentProject { get; set; } = "";
     public List<int> Palette { get; set; } = new();
 
+    public bool AutoCheckUpdate { get; set; } = true;
+
     public void AddPaletteColor(Color c)
     {
         int argb = Color.FromArgb(255, c).ToArgb();

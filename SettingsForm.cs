@@ -10,6 +10,7 @@ internal class SettingsForm : Form
     private readonly CheckBox _hide = new() { Text = "캡처할 때 이 창 숨기기", AutoSize = true };
     private readonly CheckBox _tray = new() { Text = "닫기(X) 누르면 트레이에서 계속 실행", AutoSize = true };
     private readonly CheckBox _startup = new() { Text = "Windows 시작할 때 자동 실행", AutoSize = true };
+    private readonly CheckBox _update = new() { Text = "프로그램을 켤 때 새 버전 확인 (자동 업데이트)", AutoSize = true };
     private readonly ComboBox _fullMode = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
     private readonly NumericUpDown _delay = new() { Minimum = 1, Maximum = 30, Width = 60 };
     private readonly HotkeyBox _hkRegion = new() { Width = 180 }, _hkWindow = new() { Width = 180 },
@@ -19,7 +20,7 @@ internal class SettingsForm : Form
     public SettingsForm(AppSettings s)
     {
         _s = s;
-        Text = "모아캡처 설정";
+        Text = $"모아캡처 설정  (버전 {Updater.CurrentText})";
         Font = new Font("Malgun Gothic", 9f);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = MinimizeBox = false;
@@ -64,6 +65,7 @@ internal class SettingsForm : Form
         Full(_hide);
         Full(_tray);
         Full(_startup);
+        Full(_update);
         Row("전체 화면 캡처", _fullMode);
         Row("지연 캡처 (초)", _delay);
 
@@ -92,6 +94,7 @@ internal class SettingsForm : Form
         _hide.Checked = s.HideWindowWhileCapturing;
         _tray.Checked = s.CloseToTray;
         _startup.Checked = s.StartWithWindows;
+        _update.Checked = s.AutoCheckUpdate;
         _fullMode.SelectedIndex = s.FullScreenAllMonitors ? 0 : 1;
         _delay.Value = Math.Max(1, Math.Min(30, s.DelaySeconds));
         _hkRegion.Value = (Keys)s.HotkeyRegion;
@@ -124,6 +127,7 @@ internal class SettingsForm : Form
             _s.HideWindowWhileCapturing = _hide.Checked;
             _s.CloseToTray = _tray.Checked;
             _s.StartWithWindows = _startup.Checked;
+            _s.AutoCheckUpdate = _update.Checked;
             _s.FullScreenAllMonitors = _fullMode.SelectedIndex == 0;
             _s.DelaySeconds = (int)_delay.Value;
             _s.HotkeyRegion = (int)_hkRegion.Value;
