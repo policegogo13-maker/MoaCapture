@@ -1,0 +1,7 @@
+{
+  "version": "1.6.4",
+  "url": "https://github.com/policegogo13-maker/MoaCapture/raw/download/MoaCapture_Setup_1.6.4.exe",
+  "sha256": "313E064ACF3401B426E77A97DA1C54BCAB1BE291EBCC2DBDABB2BDB1692F6510",
+  "size": 65631636,
+  "notes": "- Win+Shift+S 를 누를 때 Windows 캡처 도구가 같이 뜨던 문제 고침\n- 펜·형광펜·스포이드를 고르면 커서가 그 모양으로"
+}
