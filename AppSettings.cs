@@ -1,0 +1,89 @@
+using System.Text.Json;
+using Microsoft.Win32;
+
+namespace MoaCapture;
+
+public class AppSettings
+{
+    public string SaveFolder { get; set; } =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "모아캡처");
+    public string ImageFormat { get; set; } = "png";
+    public bool AutoCopy { get; set; } = true;
+    public bool OpenEditorAfterCapture { get; set; } = true;
+    public bool HideWindowWhileCapturing { get; set; } = true;
+    public bool CloseToTray { get; set; } = true;
+    public bool StartWithWindows { get; set; }
+    public bool FullScreenAllMonitors { get; set; } = true;
+    public int DelaySeconds { get; set; } = 3;
+
+    public int HotkeyRegion { get; set; } = (int)(Keys.Control | Keys.Shift | Keys.D1);
+    public int HotkeyWindow { get; set; } = (int)(Keys.Control | Keys.Shift | Keys.D2);
+    public int HotkeyFull { get; set; } = (int)(Keys.Control | Keys.Shift | Keys.D3);
+    public int HotkeyDelay { get; set; } = (int)(Keys.Control | Keys.Shift | Keys.D4);
+    public int HotkeyRepeat { get; set; } = (int)(Keys.Control | Keys.Shift | Keys.D5);
+    public int HotkeyScroll { get; set; } = (int)(Keys.Control | Keys.Shift | Keys.D6);
+
+    public List<string> Projects { get; set; } = new();
+    public string CurrentProject { get; set; } = "";
+    public List<int> Palette { get; set; } = new();
+
+    public void AddPaletteColor(Color c)
+    {
+        int argb = Color.FromArgb(255, c).ToArgb();
+        Palette.Remove(argb);
+        Palette.Insert(0, argb);
+        if (Palette.Count > 40) Palette.RemoveRange(40, Palette.Count - 40);
+    }
+
+    public int[] LastRegion { get; set; }  // x, y, w, h (화면 좌표)
+
+    public int PenColor { get; set; } = Color.Red.ToArgb();
+    public int PenWidth { get; set; } = 3;
+    public int FontSize { get; set; } = 22;
+    public int LastTool { get; set; } = (int)EditTool.Rectangle;
+
+    public int WinX { get; set; } = -1;
+    public int WinY { get; set; } = -1;
+    public int WinW { get; set; }
+    public int WinH { get; set; }
+    public bool WinMax { get; set; }
+    public int SplitterPos { get; set; }
+
+    private static readonly string Dir =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MoaCapture");
+    private static string FilePath => Path.Combine(Dir, "settings.json");
+
+    public static AppSettings Load()
+    {
+        try
+        {
+            if (File.Exists(FilePath))
+                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new AppSettings();
+        }
+        catch { }
+        return new AppSettings();
+    }
+
+    public void Save()
+    {
+        try
+        {
+            Directory.CreateDirectory(Dir);
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch { }
+    }
+
+    public void ApplyStartup()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
+            if (StartWithWindows)
+                key.SetValue("MoaCapture", $"\"{Environment.ProcessPath}\" --tray");
+            else if (key.GetValue("MoaCapture") != null)
+                key.DeleteValue("MoaCapture", false);
+        }
+        catch { }
+    }
+}
