@@ -327,7 +327,7 @@ def render(name):
     im, d = new()
     r = ICONS[name](d)
     if isinstance(r, Image.Image): im = r
-    return im.resize((64, 64), Image.LANCZOS)
+    return im.resize((96, 96), Image.LANCZOS)
 
 if __name__ == "__main__":
     os.makedirs(OUT_DIR, exist_ok=True)
@@ -339,7 +339,7 @@ if __name__ == "__main__":
     sd = ImageDraw.Draw(sheet); f = ImageFont.truetype(FONT, 13)
     for i, n in enumerate(names):
         x, y = (i % cols) * cell, (i // cols) * cell
-        sheet.paste(render(n), (x + 23, y + 12), render(n))
+        ic = render(n).resize((64, 64), Image.LANCZOS); sheet.paste(ic, (x + 23, y + 12), ic)
         sd.text((x + cell // 2, y + 92), n, font=f, fill=(90, 100, 120), anchor="mm")
     sheet.save(os.path.join(OUT_DIR, "..", "icon_preview.png"))
     print(len(names), "icons")
