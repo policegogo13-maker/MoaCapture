@@ -97,6 +97,13 @@ internal class MainForm : Form
 
         // ---- 캡처 툴바 ----
         int icon = S(30);      // 편집 도구 모음 (위쪽 둘째 줄)
+        if (!_settings.RibbonSizeReset161)
+        {
+            // 1.6.0 의 기본 64 가 너무 커서 한 번 48 로 낮춤 (이후엔 설정값 그대로)
+            _settings.RibbonSizeReset161 = true;
+            if (_settings.RibbonIconSize == 64) _settings.RibbonIconSize = 48;
+            _settings.Save();
+        }
         int bigIcon = S(Math.Clamp(_settings.RibbonIconSize, 32, 128));   // 위쪽 캡처 리본
         int sideIcon = S(28);  // 왼쪽 세로 도구
         _capBar = new ToolStrip

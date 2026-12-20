@@ -29,7 +29,9 @@ public class AppSettings
 
     public bool AutoCheckUpdate { get; set; } = true;
     /// <summary>위쪽 캡처 리본 아이콘 크기(96 DPI 기준 px).</summary>
-    public int RibbonIconSize { get; set; } = 64;
+    public int RibbonIconSize { get; set; } = 48;
+    /// <summary>1.6.1: 기본 크기를 64→48 로 낮춘 것을 한 번 적용했는지</summary>
+    public bool RibbonSizeReset161 { get; set; }
 
     /// <summary>PrtScn 키를 누르면 모아캡처 영역 캡처</summary>
     public bool HookPrintScreen { get; set; } = true;

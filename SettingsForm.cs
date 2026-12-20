@@ -14,7 +14,7 @@ internal class SettingsForm : Form
     private readonly CheckBox _prtsc = new() { Text = "PrtScn 키를 누르면 모아캡처 영역 캡처", AutoSize = true };
     private readonly CheckBox _winShiftS = new() { Text = "Win+Shift+S 를 누르면 모아캡처 영역 캡처 (Windows 캡처 도구 대신)", AutoSize = true };
     private readonly ComboBox _fullMode = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
-    private static readonly int[] RibbonSizes = { 48, 64, 80, 96 };
+    private static readonly int[] RibbonSizes = { 36, 42, 48, 56, 64, 80 };
     private readonly ComboBox _ribbon = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
     private readonly NumericUpDown _delay = new() { Minimum = 1, Maximum = 30, Width = 60 };
     private readonly HotkeyBox _hkRegion = new() { Width = 180 }, _hkWindow = new() { Width = 180 },
@@ -34,7 +34,7 @@ internal class SettingsForm : Form
         ShowInTaskbar = false;
 
         _format.Items.AddRange(new object[] { "PNG (무손실)", "JPG (용량 작음)" });
-        _ribbon.Items.AddRange(new object[] { "보통 (48)", "크게 (64)", "더 크게 (80)", "아주 크게 (96)" });
+        _ribbon.Items.AddRange(new object[] { "작게 (36)", "조금 작게 (42)", "보통 (48)", "조금 크게 (56)", "크게 (64)", "아주 크게 (80)" });
         _fullMode.Items.AddRange(new object[] { "모든 모니터", "마우스가 있는 모니터만" });
 
         var t = new TableLayoutPanel { ColumnCount = 2, AutoSize = true, Padding = new Padding(14), Dock = DockStyle.Fill };
@@ -121,7 +121,7 @@ internal class SettingsForm : Form
         _winShiftS.Checked = s.HookWinShiftS;
         _fullMode.SelectedIndex = s.FullScreenAllMonitors ? 0 : 1;
         int ri = Array.IndexOf(RibbonSizes, s.RibbonIconSize);
-        _ribbon.SelectedIndex = ri < 0 ? 1 : ri;
+        _ribbon.SelectedIndex = ri < 0 ? 2 : ri;
         _delay.Value = Math.Max(1, Math.Min(30, s.DelaySeconds));
         _hkRegion.Value = (Keys)s.HotkeyRegion;
         _hkWindow.Value = (Keys)s.HotkeyWindow;
