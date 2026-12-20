@@ -12,6 +12,8 @@ internal class SettingsForm : Form
     private readonly CheckBox _startup = new() { Text = "Windows 시작할 때 자동 실행", AutoSize = true };
     private readonly CheckBox _update = new() { Text = "프로그램을 켤 때 새 버전 확인 (자동 업데이트)", AutoSize = true };
     private readonly ComboBox _fullMode = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
+    private static readonly int[] RibbonSizes = { 48, 64, 80, 96 };
+    private readonly ComboBox _ribbon = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
     private readonly NumericUpDown _delay = new() { Minimum = 1, Maximum = 30, Width = 60 };
     private readonly HotkeyBox _hkRegion = new() { Width = 180 }, _hkWindow = new() { Width = 180 },
         _hkFull = new() { Width = 180 }, _hkDelay = new() { Width = 180 }, _hkRepeat = new() { Width = 180 },
@@ -30,6 +32,7 @@ internal class SettingsForm : Form
         ShowInTaskbar = false;
 
         _format.Items.AddRange(new object[] { "PNG (무손실)", "JPG (용량 작음)" });
+        _ribbon.Items.AddRange(new object[] { "보통 (48)", "크게 (64)", "더 크게 (80)", "아주 크게 (96)" });
         _fullMode.Items.AddRange(new object[] { "모든 모니터", "마우스가 있는 모니터만" });
 
         var t = new TableLayoutPanel { ColumnCount = 2, AutoSize = true, Padding = new Padding(14), Dock = DockStyle.Fill };
@@ -69,6 +72,10 @@ internal class SettingsForm : Form
         Row("전체 화면 캡처", _fullMode);
         Row("지연 캡처 (초)", _delay);
 
+        Full(Header("화면"));
+        Row("위쪽 아이콘 크기", _ribbon);
+        Full(new Label { Text = "※ 아이콘 크기는 프로그램을 다시 켜면 적용됩니다.", AutoSize = true, ForeColor = Color.Gray, Margin = new Padding(3, 2, 3, 3) });
+
         Full(Header("단축키  (칸을 클릭하고 키 조합을 누르세요 · Delete: 지우기)"));
         Row("영역 지정 캡처", _hkRegion);
         Row("창 캡처", _hkWindow);
@@ -96,6 +103,8 @@ internal class SettingsForm : Form
         _startup.Checked = s.StartWithWindows;
         _update.Checked = s.AutoCheckUpdate;
         _fullMode.SelectedIndex = s.FullScreenAllMonitors ? 0 : 1;
+        int ri = Array.IndexOf(RibbonSizes, s.RibbonIconSize);
+        _ribbon.SelectedIndex = ri < 0 ? 1 : ri;
         _delay.Value = Math.Max(1, Math.Min(30, s.DelaySeconds));
         _hkRegion.Value = (Keys)s.HotkeyRegion;
         _hkWindow.Value = (Keys)s.HotkeyWindow;
@@ -130,6 +139,7 @@ internal class SettingsForm : Form
             _s.AutoCheckUpdate = _update.Checked;
             _s.FullScreenAllMonitors = _fullMode.SelectedIndex == 0;
             _s.DelaySeconds = (int)_delay.Value;
+            _s.RibbonIconSize = RibbonSizes[Math.Max(0, _ribbon.SelectedIndex)];
             _s.HotkeyRegion = (int)_hkRegion.Value;
             _s.HotkeyWindow = (int)_hkWindow.Value;
             _s.HotkeyFull = (int)_hkFull.Value;

@@ -48,7 +48,7 @@ internal class MainForm : Form
     private readonly ToolStripStatusLabel _stInfo, _stMsg, _stZoom;
     private readonly NotifyIcon _tray;
     private readonly ContextMenuStrip _listMenu;
-    private readonly Font _boldFont, _smallFont;
+    private readonly Font _boldFont, _smallFont, _ribbonFont;
     private readonly System.Windows.Forms.Timer _msgTimer = new() { Interval = 4000 };
 
     private readonly Dictionary<EditTool, ToolStripButton> _toolButtons = new();
@@ -77,6 +77,7 @@ internal class MainForm : Form
         AutoScaleMode = AutoScaleMode.None;
         Font = new Font("Malgun Gothic", 10f);
         _boldFont = new Font(Font, FontStyle.Bold);
+        _ribbonFont = new Font("Malgun Gothic", 10.5f, FontStyle.Bold);
         _smallFont = new Font("Malgun Gothic", 9.5f);
         KeyPreview = true;
         AllowDrop = true;
@@ -90,13 +91,14 @@ internal class MainForm : Form
         }
 
         // ---- 캡처 툴바 ----
-        int icon = S(24);      // 편집 도구
-        int bigIcon = S(34);   // 위쪽 캡처 버튼
+        int icon = S(30);      // 편집 도구 모음 (위쪽 둘째 줄)
+        int bigIcon = S(Math.Clamp(_settings.RibbonIconSize, 32, 128));   // 위쪽 캡처 리본
+        int sideIcon = S(28);  // 왼쪽 세로 도구
         _capBar = new ToolStrip
         {
             GripStyle = ToolStripGripStyle.Hidden,
             ImageScalingSize = new Size(bigIcon, bigIcon),
-            Padding = new Padding(S(10), S(6), S(10), S(6)),
+            Padding = new Padding(S(12), S(8), S(12), S(8)),
             Renderer = new FreshRenderer(),
             Font = Font
         };
@@ -108,8 +110,8 @@ internal class MainForm : Form
         var more = new ToolStripDropDownButton("더보기", Icons.Make("delay", bigIcon))
         {
             TextImageRelation = TextImageRelation.ImageAboveText,
-            Font = _boldFont,
-            Padding = new Padding(S(6), S(2), S(6), S(2)),
+            Font = _ribbonFont,
+            Padding = new Padding(S(10), S(2), S(10), S(2)),
             ToolTipText = "지연 캡처 · 직전 영역 다시 캡처"
         };
         more.DropDown.ImageScalingSize = new Size(S(24), S(24));
@@ -122,7 +124,7 @@ internal class MainForm : Form
         _capBar.Items.Add(more);
         _capBar.Items.Add(new ToolStripSeparator());
         _capBar.Items.Add(new ToolStripLabel("프로젝트") { Font = _boldFont, ForeColor = Theme.MintDark });
-        _projectCombo = new ToolStripComboBox { DropDownStyle = ComboBoxStyle.DropDownList, AutoSize = false, Width = S(210), Font = Font,
+        _projectCombo = new ToolStripComboBox { DropDownStyle = ComboBoxStyle.DropDownList, AutoSize = false, Width = S(220), Font = new Font("Malgun Gothic", 11f),
             ToolTipText = "새 캡처에 붙일 프로젝트 (파일 이름 앞에도 붙습니다)" };
         _projectCombo.ComboBox.DropDownWidth = S(260);
         _projectCombo.SelectedIndexChanged += (_, _) => ProjectComboChanged();
@@ -132,8 +134,8 @@ internal class MainForm : Form
         var addBtn = new ToolStripDropDownButton("가져오기", Icons.Make("open", bigIcon))
         {
             TextImageRelation = TextImageRelation.ImageAboveText,
-            Font = _boldFont,
-            Padding = new Padding(S(6), S(2), S(6), S(2)),
+            Font = _ribbonFont,
+            Padding = new Padding(S(10), S(2), S(10), S(2)),
             ToolTipText = "클립보드나 파일에서 이미지를 목록에 추가"
         };
         addBtn.DropDown.ImageScalingSize = new Size(S(24), S(24));
@@ -169,12 +171,12 @@ internal class MainForm : Form
             Dock = DockStyle.Left,
             LayoutStyle = ToolStripLayoutStyle.VerticalStackWithOverflow,
             GripStyle = ToolStripGripStyle.Hidden,
-            ImageScalingSize = new Size(icon, icon),
+            ImageScalingSize = new Size(sideIcon, sideIcon),
             Padding = new Padding(S(4), S(6), S(4), S(6)),
             Renderer = new FreshRenderer(),
             Font = _smallFont,
             AutoSize = false,
-            Width = S(124)
+            Width = S(132)
         };
         AddTool(EditTool.Move, "move", "이동", "화면 이동 (V)");
         _toolBar.Items.Add(new ToolStripSeparator());
@@ -1232,7 +1234,7 @@ internal class MainForm : Form
         Canvas.DrawColor = c;
         _settings.PenColor = c.ToArgb();
         var old = _colorBtn.Image;
-        _colorBtn.Image = Icons.ColorSwatch(c, S(24));
+        _colorBtn.Image = Icons.ColorSwatch(c, _editBar.ImageScalingSize.Width);
         old?.Dispose();
     }
 
@@ -1366,8 +1368,8 @@ internal class MainForm : Form
         {
             DisplayStyle = ToolStripItemDisplayStyle.ImageAndText,
             TextImageRelation = TextImageRelation.ImageAboveText,
-            Padding = new Padding(S(8), S(2), S(8), S(2)),
-            Font = _boldFont
+            Padding = new Padding(S(10), S(2), S(10), S(2)),
+            Font = _ribbonFont
         };
         b.Click += (_, _) => _ = StartCapture(kind);
         _capBar.Items.Add(b);
@@ -1380,8 +1382,8 @@ internal class MainForm : Form
         {
             DisplayStyle = ToolStripItemDisplayStyle.ImageAndText,
             TextImageRelation = TextImageRelation.ImageAboveText,
-            Padding = horizontal ? new Padding(S(6), S(2), S(6), S(2)) : new Padding(S(2), 0, S(2), 0),
-            Font = horizontal ? _boldFont : bar.Font,
+            Padding = horizontal ? new Padding(S(10), S(2), S(10), S(2)) : new Padding(S(4), 0, S(4), 0),
+            Font = horizontal ? _ribbonFont : bar.Font,
             ToolTipText = tip
         };
         b.Click += (_, _) => click();

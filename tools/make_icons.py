@@ -327,7 +327,7 @@ def render(name):
     im, d = new()
     r = ICONS[name](d)
     if isinstance(r, Image.Image): im = r
-    return im.resize((96, 96), Image.LANCZOS)
+    return im.resize((128, 128), Image.LANCZOS)
 
 if __name__ == "__main__":
     os.makedirs(OUT_DIR, exist_ok=True)

@@ -28,6 +28,8 @@ public class AppSettings
     public List<int> Palette { get; set; } = new();
 
     public bool AutoCheckUpdate { get; set; } = true;
+    /// <summary>위쪽 캡처 리본 아이콘 크기(96 DPI 기준 px).</summary>
+    public int RibbonIconSize { get; set; } = 64;
 
     public void AddPaletteColor(Color c)
     {
