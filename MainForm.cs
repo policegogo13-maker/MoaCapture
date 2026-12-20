@@ -157,6 +157,17 @@ internal class MainForm : Form
         var settingsBtn = Btn(_capBar, "settings", "설정", "설정 · 단축키", OpenSettings, true);
         settingsBtn.Alignment = ToolStripItemAlignment.Right;
         _capBar.Items.Add(settingsBtn);
+        // 지금 쓰는 버전 (항상 보임, 누르면 업데이트 확인)
+        var verLabel = new ToolStripButton($"v{Updater.CurrentText}")
+        {
+            Alignment = ToolStripItemAlignment.Right,
+            DisplayStyle = ToolStripItemDisplayStyle.Text,
+            ForeColor = Theme.SubText,
+            Font = _boldFont,
+            ToolTipText = $"모아캡처 버전 {Updater.CurrentText}\n누르면 새 버전이 있는지 확인합니다"
+        };
+        verLabel.Click += (_, _) => _ = CheckUpdate(false);
+        _capBar.Items.Add(verLabel);
         _updateBtn = new ToolStripButton("새 버전", Icons.Make("update", bigIcon))
         {
             Alignment = ToolStripItemAlignment.Right,
@@ -380,7 +391,8 @@ internal class MainForm : Form
         _stInfo = new ToolStripStatusLabel { TextAlign = ContentAlignment.MiddleLeft };
         _stMsg = new ToolStripStatusLabel { Spring = true, TextAlign = ContentAlignment.MiddleLeft, ForeColor = Theme.MintDark };
         _stZoom = new ToolStripStatusLabel("100%") { AutoSize = false, Width = S(64) };
-        status.Items.AddRange(new ToolStripItem[] { _stInfo, _stMsg, _stZoom });
+        var stVer = new ToolStripStatusLabel($"모아캡처 {Updater.CurrentText}") { ForeColor = Theme.SubText };
+        status.Items.AddRange(new ToolStripItem[] { _stInfo, _stMsg, _stZoom, stVer });
         _msgTimer.Tick += (_, _) => { _stMsg.Text = ""; _msgTimer.Stop(); };
 
         Controls.Add(_split);
@@ -399,10 +411,10 @@ internal class MainForm : Form
         trayMenu.Items.Add(new ToolStripSeparator());
         trayMenu.Items.Add(new ToolStripMenuItem("모아캡처 열기", null, (_, _) => ShowFromTray()) { Font = _boldFont });
         trayMenu.Items.Add("설정…", null, (_, _) => OpenSettings());
-        trayMenu.Items.Add("업데이트 확인", null, (_, _) => _ = CheckUpdate(false));
+        trayMenu.Items.Add($"업데이트 확인 (지금 {Updater.CurrentText})", null, (_, _) => _ = CheckUpdate(false));
         trayMenu.Items.Add(new ToolStripSeparator());
         trayMenu.Items.Add("종료", null, (_, _) => ExitApp());
-        _tray = new NotifyIcon { Icon = new Icon(Icon, SystemInformation.SmallIconSize), Text = "모아캡처", Visible = true, ContextMenuStrip = trayMenu };
+        _tray = new NotifyIcon { Icon = new Icon(Icon, SystemInformation.SmallIconSize), Text = $"모아캡처 {Updater.CurrentText}", Visible = true, ContextMenuStrip = trayMenu };
         _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ShowFromTray(); };
         _tray.BalloonTipClicked += (_, _) =>
         {

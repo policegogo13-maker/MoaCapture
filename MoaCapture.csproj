@@ -10,7 +10,7 @@
     <AssemblyName>MoaCapture</AssemblyName>
     <RootNamespace>MoaCapture</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>1.6.1</Version>
+    <Version>1.6.2</Version>
     <Product>모아캡처</Product>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
