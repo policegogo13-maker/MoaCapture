@@ -27,6 +27,18 @@ internal static class Updater
     public static Version Current =>
         Assembly.GetExecutingAssembly().GetName().Version ?? new Version(1, 0, 0);
 
+    /// <summary>업데이트 과정 기록 (%AppData%\MoaCapture\update.log)</summary>
+    public static void Log(string msg)
+    {
+        try
+        {
+            string path = Path.Combine(AppSettings.Dir, "update.log");
+            if (File.Exists(path) && new FileInfo(path).Length > 200_000) File.Delete(path);
+            File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  [{CurrentText}] {Environment.ProcessPath}  {msg}\r\n");
+        }
+        catch { }
+    }
+
     public static string CurrentText => $"{Current.Major}.{Current.Minor}.{Current.Build}";
 
     private static HttpClient MakeClient(TimeSpan timeout)
@@ -42,7 +54,8 @@ internal static class Updater
         using var http = MakeClient(TimeSpan.FromSeconds(15));
         var json = await http.GetStringAsync(VersionUrl + "?t=" + DateTime.UtcNow.Ticks);
         var info = JsonSerializer.Deserialize<Info>(json);
-        if (info == null || !Version.TryParse(info.version, out var latest)) return null;
+        if (info == null || !Version.TryParse(info.version, out var latest)) { Log("version.json 읽기 실패"); return null; }
+        Log($"확인: 최신 {latest}, 지금 {Current}");
         return latest > Current ? info : null;
     }
 
@@ -79,11 +92,13 @@ internal static class Updater
             if (!hash.Equals(info.sha256, StringComparison.OrdinalIgnoreCase))
             {
                 try { File.Delete(path); } catch { }
+                Log($"해시 불일치 {hash}");
                 throw new InvalidDataException("받은 설치 파일이 손상되었습니다. 잠시 후 다시 시도하세요.");
             }
         }
 
         // /S: 조용히 설치 (설치가 끝나면 설치 프로그램이 모아캡처를 다시 실행)
+        Log($"설치 실행: {path}");
         Process.Start(new ProcessStartInfo(path, "/S") { UseShellExecute = true });
         return true;
     }

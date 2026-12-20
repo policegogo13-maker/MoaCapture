@@ -3,7 +3,7 @@
 
 !define APPNAME "모아캡처"
 !define EXENAME "MoaCapture.exe"
-!define VERSION "1.5.0"
+!define VERSION "1.6.0"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\MoaCapture"
 
 Name "${APPNAME}"
@@ -49,6 +49,10 @@ Section "모아캡처 (필수)" SecMain
   CreateShortcut "$SMPROGRAMS\${APPNAME}\${APPNAME} 제거.lnk" "$INSTDIR\uninstall.exe"
 
   WriteRegStr HKCU "Software\MoaCapture" "InstallDir" "$INSTDIR"
+  ; 자동 실행이 예전 위치의 옛 파일을 가리키면 새 위치로 고침
+  ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "MoaCapture"
+  StrCmp $0 "" +2
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "MoaCapture" '"$INSTDIR\${EXENAME}" --tray'
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "${APPNAME}"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UNINSTKEY}" "Publisher" "${APPNAME}"
@@ -82,6 +86,8 @@ Section "Uninstall"
   RMDir "$SMPROGRAMS\${APPNAME}"
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "MoaCapture"
   DeleteRegKey HKCU "Software\MoaCapture"
+  DeleteRegKey HKCU "Software\Classes\MoaCapture.ScreenClip"
+  DeleteRegValue HKCU "Software\RegisteredApplications" "MoaCapture"
   DeleteRegKey HKCU "${UNINSTKEY}"
   MessageBox MB_OK "모아캡처를 제거했습니다.$\r$\n캡처한 이미지(사진\모아캡처 폴더)는 지우지 않았습니다."
 SectionEnd

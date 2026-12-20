@@ -26,6 +26,11 @@ internal class MainForm : Form
     private static readonly CultureInfo Ko = new("ko-KR");
 
     private readonly AppSettings _settings = AppSettings.Load();
+    private readonly KeyHook _keyHook = new();
+    /// <summary>ms-screenclip: 으로 실행되었으면 켜자마자 영역 캡처</summary>
+    public bool CaptureOnStart { get; set; }
+    public void CaptureFromShell() => _ = StartCapture(CaptureKind.Region);
+    private static string AppTitle => $"모아캡처 {Updater.CurrentText}";
     private HistoryStore _store;
     private bool _allowShow, _exiting, _capturing, _trayTipShown, _suppressSelect, _internalDrag;
     private readonly float _s;
@@ -72,7 +77,7 @@ internal class MainForm : Form
         _allowShow = !startInTray;
         _s = DeviceDpi / 96f;
 
-        Text = "모아캡처";
+        Text = AppTitle;
         Icon = Icons.AppIcon();
         AutoScaleMode = AutoScaleMode.None;
         Font = new Font("Malgun Gothic", 10f);
@@ -407,6 +412,17 @@ internal class MainForm : Form
         };
         _updateTimer.Start();
 
+        // 자동 실행 경로를 지금 설치된 파일로 맞춤 (예전 위치의 옛 버전이 켜지는 것 방지)
+        if (_settings.StartWithWindows) _settings.ApplyStartup();
+
+        // 1.6.0 처음 실행: 기본 캡처 프로그램으로 쓰기
+        if (!_settings.DefaultCaptureSetupDone)
+        {
+            var once = new System.Windows.Forms.Timer { Interval = 1500 };
+            once.Tick += (_, _) => { once.Stop(); once.Dispose(); FirstRunDefaultCapture(); };
+            once.Start();
+        }
+
         // ---- 밝은 테마 ----
         BackColor = Color.White;
         _capBar.BackColor = Theme.TopBar;
@@ -493,6 +509,14 @@ internal class MainForm : Form
     {
         base.OnHandleCreated(e);
         RegisterHotkeys();
+        ApplyKeyHook();
+        _keyHook.Triggered -= OnKeyHook;
+        _keyHook.Triggered += OnKeyHook;
+        if (CaptureOnStart)
+        {
+            CaptureOnStart = false;
+            BeginInvoke(new Action(CaptureFromShell));
+        }
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e)
@@ -532,6 +556,7 @@ internal class MainForm : Form
     private void ExitApp()
     {
         _exiting = true;
+        _keyHook.Dispose();
         Close();
         if (!IsDisposed) Application.Exit();
     }
@@ -539,6 +564,38 @@ internal class MainForm : Form
     // =====================================================================
     // 단축키
     // =====================================================================
+
+    private void FirstRunDefaultCapture()
+    {
+        _settings.DefaultCaptureSetupDone = true;
+        _settings.StartWithWindows = true;   // 기본 캡처 프로그램이면 항상 켜져 있어야 키를 받을 수 있음
+        _settings.ApplyStartup();
+        _settings.Save();
+        var ans = MessageBox.Show(Visible ? this : null,
+            "이제 PrtScn 키나 Win+Shift+S 를 누르면 모아캡처 영역 캡처가 열립니다.\n" +
+            "(Windows 를 켤 때 모아캡처도 자동으로 켜지도록 했습니다. 설정에서 바꿀 수 있어요.)\n\n" +
+            "Windows 설정의 '기본 앱'에서도 캡처 도구(ms-screenclip) 대신 모아캡처를 고르시겠어요?\n" +
+            "[예]를 누르면 설정 화면이 열립니다. MS-SCREENCLIP 항목을 눌러 '모아캡처'를 고르세요.",
+            "모아캡처를 기본 캡처 프로그램으로", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+        if (ans == DialogResult.Yes) ShellIntegration.OpenDefaultAppsSettings();
+    }
+
+    private void OnKeyHook()
+    {
+        if (IsHandleCreated && !IsDisposed) BeginInvoke(new Action(CaptureFromShell));
+    }
+
+    /// <summary>PrtScn · Win+Shift+S 가로채기 켜기/끄기</summary>
+    private void ApplyKeyHook()
+    {
+        try
+        {
+            _keyHook.Update(_settings.HookPrintScreen, _settings.HookWinShiftS);
+            if ((_settings.HookPrintScreen || _settings.HookWinShiftS) && !_keyHook.Active)
+                ErrorReport.Log(new InvalidOperationException("키보드 훅 설치 실패"));
+        }
+        catch (Exception ex) { ErrorReport.Log(ex); }
+    }
 
     private void RegisterHotkeys()
     {
@@ -1258,12 +1315,12 @@ internal class MainForm : Form
         if (_current == null || Canvas.Image == null)
         {
             _stInfo.Text = "";
-            Text = "모아캡처";
+            Text = AppTitle;
             return;
         }
         _stInfo.Text = $"{Canvas.Image.Width} × {Canvas.Image.Height}px" + (Canvas.Modified ? "  (편집됨)" : "")
             + (_current.ScalePx > 0 ? $"  ·  축척 1 {_current.ScaleUnit} = {_current.ScalePx:0.##}px" : "");
-        Text = $"모아캡처 - {Path.GetFileName(_current.RelPath)}";
+        Text = $"{AppTitle} - {Path.GetFileName(_current.RelPath)}";
         _stZoom.Text = $"{Canvas.Zoom * 100:0}%";
     }
 
@@ -1283,6 +1340,7 @@ internal class MainForm : Form
 
         _settings.Save();
         _settings.ApplyStartup();
+        ApplyKeyHook();
         RegisterHotkeys();
         UpdateHotkeyTexts();
 

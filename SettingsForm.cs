@@ -11,6 +11,8 @@ internal class SettingsForm : Form
     private readonly CheckBox _tray = new() { Text = "닫기(X) 누르면 트레이에서 계속 실행", AutoSize = true };
     private readonly CheckBox _startup = new() { Text = "Windows 시작할 때 자동 실행", AutoSize = true };
     private readonly CheckBox _update = new() { Text = "프로그램을 켤 때 새 버전 확인 (자동 업데이트)", AutoSize = true };
+    private readonly CheckBox _prtsc = new() { Text = "PrtScn 키를 누르면 모아캡처 영역 캡처", AutoSize = true };
+    private readonly CheckBox _winShiftS = new() { Text = "Win+Shift+S 를 누르면 모아캡처 영역 캡처 (Windows 캡처 도구 대신)", AutoSize = true };
     private readonly ComboBox _fullMode = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
     private static readonly int[] RibbonSizes = { 48, 64, 80, 96 };
     private readonly ComboBox _ribbon = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
@@ -76,6 +78,19 @@ internal class SettingsForm : Form
         Row("위쪽 아이콘 크기", _ribbon);
         Full(new Label { Text = "※ 아이콘 크기는 프로그램을 다시 켜면 적용됩니다.", AutoSize = true, ForeColor = Color.Gray, Margin = new Padding(3, 2, 3, 3) });
 
+        Full(Header("기본 캡처 프로그램"));
+        Full(_prtsc);
+        Full(_winShiftS);
+        var defApps = new Button { Text = "Windows 기본 앱에서 모아캡처로 설정…", AutoSize = true, Margin = new Padding(3, 4, 3, 3) };
+        defApps.Click += (_, _) =>
+        {
+            ShellIntegration.Register();
+            MessageBox.Show(this, "Windows 설정 화면이 열리면 MS-SCREENCLIP 항목을 눌러 '모아캡처'를 고르세요.\n(MS-SCREENSKETCH 도 같은 방법으로 바꿀 수 있습니다.)", Text);
+            ShellIntegration.OpenDefaultAppsSettings();
+        };
+        Full(defApps);
+        Full(new Label { Text = "※ 모아캡처가 켜져 있을 때만 동작합니다. 'Windows 시작할 때 자동 실행'도 켜 두세요.", AutoSize = true, ForeColor = Color.Gray, Margin = new Padding(3, 2, 3, 3) });
+
         Full(Header("단축키  (칸을 클릭하고 키 조합을 누르세요 · Delete: 지우기)"));
         Row("영역 지정 캡처", _hkRegion);
         Row("창 캡처", _hkWindow);
@@ -102,6 +117,8 @@ internal class SettingsForm : Form
         _tray.Checked = s.CloseToTray;
         _startup.Checked = s.StartWithWindows;
         _update.Checked = s.AutoCheckUpdate;
+        _prtsc.Checked = s.HookPrintScreen;
+        _winShiftS.Checked = s.HookWinShiftS;
         _fullMode.SelectedIndex = s.FullScreenAllMonitors ? 0 : 1;
         int ri = Array.IndexOf(RibbonSizes, s.RibbonIconSize);
         _ribbon.SelectedIndex = ri < 0 ? 1 : ri;
@@ -137,6 +154,8 @@ internal class SettingsForm : Form
             _s.CloseToTray = _tray.Checked;
             _s.StartWithWindows = _startup.Checked;
             _s.AutoCheckUpdate = _update.Checked;
+            _s.HookPrintScreen = _prtsc.Checked;
+            _s.HookWinShiftS = _winShiftS.Checked;
             _s.FullScreenAllMonitors = _fullMode.SelectedIndex == 0;
             _s.DelaySeconds = (int)_delay.Value;
             _s.RibbonIconSize = RibbonSizes[Math.Max(0, _ribbon.SelectedIndex)];

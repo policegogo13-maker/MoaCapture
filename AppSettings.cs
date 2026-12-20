@@ -31,6 +31,13 @@ public class AppSettings
     /// <summary>위쪽 캡처 리본 아이콘 크기(96 DPI 기준 px).</summary>
     public int RibbonIconSize { get; set; } = 64;
 
+    /// <summary>PrtScn 키를 누르면 모아캡처 영역 캡처</summary>
+    public bool HookPrintScreen { get; set; } = true;
+    /// <summary>Win+Shift+S 를 누르면 모아캡처 영역 캡처 (Windows 캡처 도구 대신)</summary>
+    public bool HookWinShiftS { get; set; } = true;
+    /// <summary>1.6.0 처음 실행 때 '기본 캡처 프로그램' 설정(자동 실행 켜기)을 했는지</summary>
+    public bool DefaultCaptureSetupDone { get; set; }
+
     public void AddPaletteColor(Color c)
     {
         int argb = Color.FromArgb(255, c).ToArgb();
@@ -53,7 +60,7 @@ public class AppSettings
     public bool WinMax { get; set; }
     public int SplitterPos { get; set; }
 
-    private static readonly string Dir =
+    public static readonly string Dir =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MoaCapture");
     private static string FilePath => Path.Combine(Dir, "settings.json");
 
