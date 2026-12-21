@@ -262,8 +262,7 @@ internal class EditorCanvas : Control
         {
             EditTool.Move => _down ? Cursors.SizeAll : Cursors.Hand,
             EditTool.Text => Cursors.IBeam,
-            EditTool.Eyedropper or EditTool.ScaleBar or EditTool.Number => Cursors.Hand,
-            _ => Cursors.Cross
+            _ => ToolCursors.Get(Tool, DrawColor, DeviceDpi) ?? Cursors.Cross
         };
         if (!_down || _image == null) return;
         if (Tool == EditTool.Move)

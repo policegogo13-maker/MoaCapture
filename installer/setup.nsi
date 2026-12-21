@@ -3,7 +3,7 @@
 
 !define APPNAME "모아캡처"
 !define EXENAME "MoaCapture.exe"
-!define VERSION "1.6.2"
+!define VERSION "1.6.3"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\MoaCapture"
 
 Name "${APPNAME}"
