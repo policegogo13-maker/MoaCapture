@@ -39,6 +39,7 @@ public class AppSettings
     public bool HookWinShiftS { get; set; } = true;
     /// <summary>1.6.0 처음 실행 때 '기본 캡처 프로그램' 설정(자동 실행 켜기)을 했는지</summary>
     public bool DefaultCaptureSetupDone { get; set; }
+    public bool WinShiftSHintShown { get; set; }
 
     public void AddPaletteColor(Color c)
     {

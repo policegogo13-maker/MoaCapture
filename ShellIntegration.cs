@@ -40,6 +40,48 @@ internal static class ShellIntegration
         catch (Exception ex) { ErrorReport.Log(ex); }
     }
 
+    /// <summary>Windows 기본 앱에서 ms-screenclip(Win+Shift+S) 이 모아캡처로 정해져 있는지</summary>
+    public static bool IsDefaultForScreenClip()
+    {
+        try
+        {
+            using var k = Registry.CurrentUser.OpenSubKey(
+                @"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\ms-screenclip\UserChoice");
+            return string.Equals(k?.GetValue("ProgId") as string, ProgId, StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }
+    }
+
+    /// <summary>
+    /// Win+Shift+S 를 가로챘는데도 Windows 가 캡처 도구를 띄운 경우, 방금 새로 뜬 캡처 도구 화면만 닫는다.
+    /// (이미 켜 두었던 캡처 도구 창은 건드리지 않음)
+    /// </summary>
+    public static void CloseFreshSnippingOverlay()
+    {
+        var since = DateTime.Now.AddSeconds(-1);
+        var t = new Thread(() =>
+        {
+            var end = DateTime.Now.AddSeconds(3);
+            while (DateTime.Now < end)
+            {
+                foreach (var name in new[] { "ScreenClippingHost", "SnippingTool" })
+                {
+                    foreach (var p in System.Diagnostics.Process.GetProcessesByName(name))
+                    {
+                        try
+                        {
+                            if (p.StartTime >= since) { p.Kill(); Updater.Log($"Win+Shift+S: 새로 뜬 {name} 닫음"); }
+                        }
+                        catch { }
+                        finally { p.Dispose(); }
+                    }
+                }
+                Thread.Sleep(80);
+            }
+        }) { IsBackground = true };
+        t.Start();
+    }
+
     /// <summary>Windows 설정의 '기본 앱 → 모아캡처' 화면 열기</summary>
     public static void OpenDefaultAppsSettings()
     {

@@ -44,6 +44,7 @@ internal class MainForm : Form
     private Updater.Info _pendingUpdate;
     private bool _updatePrompted, _updating;
     private readonly System.Windows.Forms.Timer _updateTimer = new();
+    private readonly System.Windows.Forms.Timer _hookCheckTimer = new();
     private readonly ListBox _list;
     private readonly TextBox _search;
     private readonly ComboBox _period;
@@ -431,6 +432,12 @@ internal class MainForm : Form
         };
         _updateTimer.Start();
 
+        // 기본 앱 설정이 바뀌었을 수 있으니 1분마다 Win+Shift+S 가로채기 여부를 다시 맞춤
+        _hookCheckTimer.Interval = 60_000;
+        _hookCheckTimer.Tick += (_, _) => ApplyKeyHook();
+        _hookCheckTimer.Start();
+        Activated += (_, _) => ApplyKeyHook();
+
         // 자동 실행 경로를 지금 설치된 파일로 맞춤 (예전 위치의 옛 버전이 켜지는 것 방지)
         if (_settings.StartWithWindows) _settings.ApplyStartup();
 
@@ -599,9 +606,23 @@ internal class MainForm : Form
         if (ans == DialogResult.Yes) ShellIntegration.OpenDefaultAppsSettings();
     }
 
-    private void OnKeyHook()
+    private void OnKeyHook(bool winShiftS)
     {
-        if (IsHandleCreated && !IsDisposed) BeginInvoke(new Action(CaptureFromShell));
+        if (!IsHandleCreated || IsDisposed) return;
+        if (winShiftS)
+        {
+            // Windows 가 캡처 도구도 같이 띄우는 경우가 있어서, 새로 뜬 캡처 도구 화면은 닫음
+            ShellIntegration.CloseFreshSnippingOverlay();
+        }
+        BeginInvoke(new Action(CaptureFromShell));
+        if (winShiftS && !_settings.WinShiftSHintShown)
+        {
+            _settings.WinShiftSHintShown = true;
+            _settings.Save();
+            BeginInvoke(new Action(() => _tray?.ShowBalloonTip(10000, "Win+Shift+S",
+                "Windows 캡처 도구가 같이 뜬다면: 설정 → 'Windows 기본 앱에서 모아캡처로 설정'에서 MS-SCREENCLIP 을 모아캡처로 바꿔 주세요.",
+                ToolTipIcon.Info)));
+        }
     }
 
     /// <summary>PrtScn · Win+Shift+S 가로채기 켜기/끄기</summary>
@@ -609,7 +630,9 @@ internal class MainForm : Form
     {
         try
         {
-            _keyHook.Update(_settings.HookPrintScreen, _settings.HookWinShiftS);
+            // 기본 앱(ms-screenclip)이 모아캡처면 Windows 가 Win+Shift+S 를 모아캡처로 보내 주므로 가로채지 않음
+            bool winShiftS = _settings.HookWinShiftS && !ShellIntegration.IsDefaultForScreenClip();
+            _keyHook.Update(_settings.HookPrintScreen, winShiftS);
             if ((_settings.HookPrintScreen || _settings.HookWinShiftS) && !_keyHook.Active)
                 ErrorReport.Log(new InvalidOperationException("키보드 훅 설치 실패"));
         }

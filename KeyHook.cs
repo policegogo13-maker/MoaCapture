@@ -39,8 +39,8 @@ internal sealed class KeyHook : IDisposable
 
     public bool PrintScreen { get; set; }
     public bool WinShiftS { get; set; }
-    /// <summary>키가 눌렸을 때 (UI 스레드에서 BeginInvoke 로 처리할 것)</summary>
-    public event Action Triggered;
+    /// <summary>키가 눌렸을 때. 인자: Win+Shift+S 이면 true, PrtScn 이면 false (UI 스레드에서 BeginInvoke 로 처리할 것)</summary>
+    public event Action<bool> Triggered;
 
     public KeyHook() => _proc = Callback;
 
@@ -82,7 +82,7 @@ internal sealed class KeyHook : IDisposable
                     if (isDown && PrintScreen && !win && !shift && !ctrl && !alt)
                     {
                         _eatSnapshotUp = true;
-                        Fire();
+                        Fire(false);
                         return (IntPtr)1;
                     }
                     if (isUp && _eatSnapshotUp) { _eatSnapshotUp = false; return (IntPtr)1; }
@@ -95,7 +95,7 @@ internal sealed class KeyHook : IDisposable
                         // Win 키만 눌렸다 떼진 것으로 보이면 시작 메뉴가 열리므로 빈 키를 하나 끼워 넣음
                         keybd_event(VK_DUMMY, 0, 0, UIntPtr.Zero);
                         keybd_event(VK_DUMMY, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
-                        Fire();
+                        Fire(true);
                         return (IntPtr)1;
                     }
                     if (isUp && _eatSUp) { _eatSUp = false; return (IntPtr)1; }
@@ -105,9 +105,9 @@ internal sealed class KeyHook : IDisposable
         return CallNextHookEx(_hook, nCode, wParam, lParam);
     }
 
-    private void Fire()
+    private void Fire(bool winShiftS)
     {
-        try { Triggered?.Invoke(); } catch { }
+        try { Triggered?.Invoke(winShiftS); } catch { }
     }
 
     private void Unhook()
